@@ -570,7 +570,7 @@ function openDM(btn) {
 
     try {
       // Upsert: insert baru atau update brand/status jika username dah wujud
-      const rows = usernames.map(u => ({ username: u, brand: brand, status: 'pending' }));
+      const rows = usernames.map(u => ({ username: u, brand: brand, status: 'hunting' }));
       const { error: insError } = await supabaseClient
         .from('scout_targets')
         .upsert(rows, { onConflict: 'username' });
