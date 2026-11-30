@@ -34,7 +34,7 @@
     </div>
 
     <div class="table-container">
-        <div class="table-responsive">
+        <div class="table-responsive" style="overflow-x: auto;">
             <table class="table table-striped table-hover">
                 <thead class="table-dark">
                     <tr>
@@ -46,7 +46,7 @@
                         <th>Taraf</th>
                         <th>Tarikh</th>
                         <th>Profil TikTok</th>
-                        <th>Aksi</th>
+                        <th>Tindakan / DM</th>
                     </tr>
                 </thead>
                 <tbody id="leadsTableBody"></tbody>
@@ -128,7 +128,7 @@
           <td><a href="${profileUrl}" target="_blank" class="btn btn-sm btn-dark">Buka Profil</a></td>
           <td>
             ${lead.status === 'dm_sent' || lead.status === 'DMed'
-              ? '<button class="btn btn-dm btn-success disabled" style="pointer-events:none;">Dah DM ✅</button>'
+              ? '<button class="btn btn-dm btn-success" disabled style="pointer-events:none;">Dah DM ✅</button>'
               : `<button class="btn btn-dm btn-warning" onclick="markAsDM(${lead.id})">Tanda Dah DM</button>`
             }
           </td>
@@ -144,10 +144,21 @@
     try {
       const { error } = await supabaseClient
         .from('leads')
-        .update({ status: 'dm_sent' })
+        .update({ status: 'DMed' })
         .eq('id', leadId);
 
       if (error) throw error;
+
+      // Update the specific button in place
+      const btn = document.querySelector('button[onclick="markAsDM(' + leadId + ')"]');
+      if (btn) {
+        btn.textContent = 'Dah DM ✅';
+        btn.classList.remove('btn-warning');
+        btn.classList.add('btn-success');
+        btn.disabled = true;
+        btn.style.pointerEvents = 'none';
+        btn.onclick = null;
+      }
 
       // Refresh leads to reflect status change
       await fetchLeads();
@@ -156,6 +167,8 @@
       alert('Gagal menandai lead sebagai Dah DM: ' + err.message);
     }
   }
+
+  window.markAsDM = markAsDM;
 
   function downloadCSV() {
     const rows = [];
