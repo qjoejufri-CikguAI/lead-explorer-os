@@ -157,8 +157,8 @@ class Handler(BaseHTTPRequestHandler):
                 hunter_script = os.path.join(os.path.dirname(__file__), 'tiktok_hunter.py')
                 hunter_process = subprocess.Popen(
                     ['python', hunter_script],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL
+                    stdout=None,
+                    stderr=None
                 )
                 self.send_response(200)
                 self.send_header('Content-type', 'application/json')

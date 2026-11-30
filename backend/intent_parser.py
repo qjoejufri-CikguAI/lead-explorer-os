@@ -23,6 +23,15 @@ SPECIFIC_KEYWORDS = ["warna", "review", "jimat", "minyak"]
 # Low-effort responses - return 0.2 (Cold)
 COLD_KEYWORDS = ["faham", "ok"]
 
+# Super Hot / Golden keywords - override skor maksimum (1.0)
+SUPER_HOT_KEYWORDS = [
+    "isi form", "isi borang",
+    "dah isi", "dh isi", "done isi",
+    "dah submit", "done submit", "dh submit",
+    "dah hantar", "dh hantar", "done hantar",
+    "link dah klik", "dah bayar", "dh bayar",
+]
+
 def parse_intent(text: str) -> float:
     """
     Parse intent from comment text and return a score between 0.0 and 1.0.
@@ -32,6 +41,11 @@ def parse_intent(text: str) -> float:
         return 0.0
 
     text_lower = text.lower().strip()
+
+    # Golden keywords override - skor maksimum 1.0
+    for kw in SUPER_HOT_KEYWORDS:
+        if kw in text_lower:
+            return 1.0
 
     # Check for tagging (mentions @someone) - treat as weak
     if re.search(r'@\w+', text_lower):

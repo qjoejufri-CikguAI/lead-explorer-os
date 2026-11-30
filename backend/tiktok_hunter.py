@@ -280,6 +280,7 @@ async def monitor_live(username: str, brand: str = ""):
 
 
 async def main(targets_file: str):
+    print("Mula hunting...")
     # Ambil target dari Supabase scout_targets (Human-in-the-loop dari Dashboard)
     targets = fetch_targets_from_supabase()  # list of {"username":..., "brand":...}
 
@@ -354,6 +355,7 @@ async def main(targets_file: str):
         print("[INFO] Memulakan sinkronisasi ke Supabase...")
         sync_sqlite_to_supabase()
         print("[INFO] Selesai.")
+        print("Hunting selesai.")
 
 
 if __name__ == "__main__":
@@ -365,3 +367,7 @@ if __name__ == "__main__":
         asyncio.run(main(args.targets_file))
     except KeyboardInterrupt:
         print("\n[INFO] Dihentikan oleh pengguna.")
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        print(f"Hunting selesai / Error: {e}")

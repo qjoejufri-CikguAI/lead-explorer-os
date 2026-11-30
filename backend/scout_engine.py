@@ -21,7 +21,17 @@ try:
     from intent_parser import parse_intent
 except ImportError:
     def parse_intent(text):
-        text = text.lower()
+        text = (text or "").lower()
+        # Golden / Super Hot keywords - override skor maksimum
+        SUPER_HOT_KEYWORDS = [
+            "isi form", "isi borang",
+            "dah isi", "dh isi", "done isi",
+            "dah submit", "done submit", "dh submit",
+            "dah hantar", "dh hantar", "done hantar",
+            "link dah klik", "dah bayar", "dh bayar",
+        ]
+        if any(kw in text for kw in SUPER_HOT_KEYWORDS):
+            return 1.0
         if any(w in text for w in ["nak", "pm", "berapa", "minat", "loan"]): return 0.9
         return 0.1
 
