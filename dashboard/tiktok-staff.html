@@ -115,6 +115,7 @@
       const cls = score >= 0.8 ? 'text-danger' : score >= 0.6 ? 'text-warning' : score >= 0.4 ? 'text-info' : 'text-muted';
       const date = lead.created_at ? new Date(lead.created_at).toLocaleString('ms-MY') : '';
       const profileUrl = lead.social_link || `https://www.tiktok.com/@${lead.name}`;
+      const isDmed = lead.status === 'dm_sent' || lead.status === 'DMed';
 
       tbody.innerHTML += `
         <tr>
@@ -127,7 +128,7 @@
           <td>${date}</td>
           <td><a href="${profileUrl}" target="_blank" class="btn btn-sm btn-dark">Buka Profil</a></td>
           <td>
-            ${lead.status === 'dm_sent' || lead.status === 'DMed'
+            ${isDmed
               ? '<button class="btn btn-dm btn-success" disabled style="pointer-events:none;">Dah DM ✅</button>'
               : `<button class="btn btn-dm btn-warning" onclick="markAsDM(${lead.id})">Tanda Dah DM</button>`
             }
