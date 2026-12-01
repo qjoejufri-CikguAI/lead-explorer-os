@@ -34,19 +34,32 @@
     </div>
 
     <script>
-        // MASUKKAN URL DAN ANON KEY SUPABASE ABG DI SINI
+        // URL dan Key yang dah dibetulkan
         const SUPABASE_URL = 'https://ypcccthqbnkurkslsvdi.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_psEsjDPRCqYEencypzNW9g_NgRW7ZPj';
+        
         const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         async function fetchLeads() {
-            let { data: leads, error } = await supabase.from('coway_leads').select('*').order('id', { ascending: false });
-            if (error) { console.error(error); return; }
+            let { data: leads, error } = await supabase
+                .from('coway_leads')
+                .select('*')
+                .order('id', { ascending: false });
+            
+            if (error) { 
+                console.error('Error:', error); 
+                return; 
+            }
 
             document.getElementById('jumlah-leads').innerText = `Jumlah Leads: ${leads.length}`;
             const tableBody = document.getElementById('table-body');
             tableBody.innerHTML = '';
             
+            if (leads.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="6" class="text-center p-3">Tiada data dijumpai.</td></tr>';
+                return;
+            }
+
             leads.forEach(lead => {
                 let btnDM = lead.status_dm 
                     ? `<button class="bg-gray-400 text-white px-3 py-1 rounded" disabled>Dah DM</button>`
@@ -58,7 +71,7 @@
                         <td class="p-3 font-semibold">${lead.nama}</td>
                         <td class="p-3 text-sm">${lead.konteks || '-'}</td>
                         <td class="p-3 font-bold">${lead.skor_niat || '-'}</td>
-                        <td class="p-3"><a href="${lead.profil_link}" target="_blank" class="bg-gray-800 text-white text-sm px-3 py-1 rounded">Buka</a></td>
+                        <td class="p-3"><a href="${lead.profil_link || '#'}" target="_blank" class="bg-gray-800 text-white text-sm px-3 py-1 rounded">Buka</a></td>
                         <td class="p-3">${btnDM}</td>
                     </tr>
                 `;
@@ -68,7 +81,12 @@
         async function tandaDM(id) {
             if(!confirm('Sahkan leads ni dah di-DM?')) return;
             const { error } = await supabase.from('coway_leads').update({ status_dm: true }).eq('id', id);
-            if (error) { alert('Gagal update.'); console.error(error); } else { fetchLeads(); }
+            if (error) { 
+                alert('Gagal update.'); 
+                console.error(error); 
+            } else { 
+                fetchLeads(); 
+            }
         }
 
         fetchLeads();
