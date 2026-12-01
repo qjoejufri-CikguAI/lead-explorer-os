@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coway Admin Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-gray-100 p-6">
+
+    <div class="max-w-6xl mx-auto mb-6 flex justify-between items-center bg-white p-4 rounded-lg shadow-sm">
+        <h1 class="text-2xl font-bold text-gray-800">💧 Coway Admin Dashboard</h1>
+        <a href="../" class="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600">⬅ Kembali ke Utama</a>
+    </div>
+
+    <div class="max-w-6xl mx-auto bg-white shadow-md rounded-lg p-6">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-gray-800 text-white">
+                        <th class="p-3">ID</th>
+                        <th class="p-3">Nama</th>
+                        <th class="p-3">Konteks</th>
+                        <th class="p-3">Skor</th>
+                        <th class="p-3">Profil</th>
+                        <th class="p-3">Status DM</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body-admin">
+                    <!-- Data Admin akan masuk sini -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // MASUKKAN URL DAN ANON KEY SUPABASE ABG DI SINI
+        const SUPABASE_URL = https://ypcccthqbnkurkslsvdi.supabase.co/rest/v1/;
+        const SUPABASE_ANON_KEY = sb_publishable_psEsjDPRCqYEencypzNW9g_NgRW7ZPj;
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        async function fetchLeads() {
+            let { data: leads, error } = await supabase.from('coway_leads').select('*').order('id', { ascending: false });
+            if (error) { console.error(error); return; }
+            
+            const tableBody = document.getElementById('table-body-admin');
+            tableBody.innerHTML = '';
+            
+            leads.forEach(lead => {
+                tableBody.innerHTML += `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="p-3">${lead.id}</td>
+                        <td class="p-3 font-semibold">${lead.nama}</td>
+                        <td class="p-3 text-sm">${lead.konteks || '-'}</td>
+                        <td class="p-3 font-bold">${lead.skor_niat || '-'}</td>
+                        <td class="p-3"><a href="${lead.profil_link}" target="_blank" class="bg-gray-800 text-white text-sm px-3 py-1 rounded">Buka</a></td>
+                        <td class="p-3">${lead.status_dm ? '✅ Dah DM' : '❌ Belum'}</td>
+                    </tr>
+                `;
+            });
+        }
+        fetchLeads();
+    </script>
+</body>
+</html>

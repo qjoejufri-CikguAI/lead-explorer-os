@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coway Staff Leads</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-gray-100 p-6">
+
+    <div class="max-w-6xl mx-auto bg-white shadow-md rounded-lg p-6">
+        <div class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-gray-800">📋 Coway Staff Leads (Read-Only)</h1>
+            <p class="text-gray-500 mt-2" id="jumlah-leads">Memuatkan data...</p>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-gray-800 text-white">
+                        <th class="p-3">ID</th>
+                        <th class="p-3">Nama</th>
+                        <th class="p-3">Konteks / Komen</th>
+                        <th class="p-3">Skor</th>
+                        <th class="p-3">Profil</th>
+                        <th class="p-3">Tindakan</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // MASUKKAN URL DAN ANON KEY SUPABASE ABG DI SINI
+        const SUPABASE_URL = https://ypcccthqbnkurkslsvdi.supabase.co/rest/v1/;
+        const SUPABASE_ANON_KEY = sb_publishable_psEsjDPRCqYEencypzNW9g_NgRW7ZPj;
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        async function fetchLeads() {
+            let { data: leads, error } = await supabase.from('coway_leads').select('*').order('id', { ascending: false });
+            if (error) { console.error(error); return; }
+
+            document.getElementById('jumlah-leads').innerText = `Jumlah Leads: ${leads.length}`;
+            const tableBody = document.getElementById('table-body');
+            tableBody.innerHTML = '';
+            
+            leads.forEach(lead => {
+                let btnDM = lead.status_dm 
+                    ? `<button class="bg-gray-400 text-white px-3 py-1 rounded" disabled>Dah DM</button>`
+                    : `<button onclick="tandaDM(${lead.id})" class="bg-yellow-500 text-black font-bold px-3 py-1 rounded hover:bg-yellow-600">Tanda Dah DM</button>`;
+
+                tableBody.innerHTML += `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="p-3">${lead.id}</td>
+                        <td class="p-3 font-semibold">${lead.nama}</td>
+                        <td class="p-3 text-sm">${lead.konteks || '-'}</td>
+                        <td class="p-3 font-bold">${lead.skor_niat || '-'}</td>
+                        <td class="p-3"><a href="${lead.profil_link}" target="_blank" class="bg-gray-800 text-white text-sm px-3 py-1 rounded">Buka</a></td>
+                        <td class="p-3">${btnDM}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        async function tandaDM(id) {
+            if(!confirm('Sahkan leads ni dah di-DM?')) return;
+            const { error } = await supabase.from('coway_leads').update({ status_dm: true }).eq('id', id);
+            if (error) { alert('Gagal update.'); console.error(error); } else { fetchLeads(); }
+        }
+
+        fetchLeads();
+    </script>
+</body>
+</html>
