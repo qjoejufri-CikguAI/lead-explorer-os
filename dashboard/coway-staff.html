@@ -34,14 +34,14 @@
     </div>
 
     <script>
-        // URL dan Key yang dah dibetulkan
         const SUPABASE_URL = 'https://ypcccthqbnkurkslsvdi.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_psEsjDPRCqYEencypzNW9g_NgRW7ZPj';
         
-        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        // Kita namakan variable ini 'supabaseClient' supaya tak clash dengan library CDN
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         async function fetchLeads() {
-            let { data: leads, error } = await supabase
+            let { data: leads, error } = await supabaseClient
                 .from('coway_leads')
                 .select('*')
                 .order('id', { ascending: false });
@@ -80,7 +80,7 @@
 
         async function tandaDM(id) {
             if(!confirm('Sahkan leads ni dah di-DM?')) return;
-            const { error } = await supabase.from('coway_leads').update({ status_dm: true }).eq('id', id);
+            const { error } = await supabaseClient.from('coway_leads').update({ status_dm: true }).eq('id', id);
             if (error) { 
                 alert('Gagal update.'); 
                 console.error(error); 
