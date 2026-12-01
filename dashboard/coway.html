@@ -3,77 +3,188 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Coway Admin Dashboard</title>
+    <title>Coway Lead Explorer</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body class="bg-gray-100 p-6">
+<body class="bg-gray-50 text-gray-800 p-4 md:p-8">
 
-    <div class="max-w-6xl mx-auto mb-6 flex justify-between items-center bg-white p-4 rounded-lg shadow-sm">
-        <h1 class="text-2xl font-bold text-gray-800">💧 Coway Admin Dashboard</h1>
-        <a href="../" class="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600">⬅ Kembali ke Utama</a>
+    <!-- Header -->
+    <div class="text-center mb-6">
+        <h1 class="text-4xl font-bold mb-2">Coway Lead Explorer</h1>
+        <p class="text-gray-500" id="total-leads">Total Leads: 0</p>
     </div>
 
-    <div class="max-w-6xl mx-auto bg-white shadow-md rounded-lg p-6">
+    <!-- Top Navigation Buttons -->
+    <div class="flex justify-center gap-4 mb-8">
+        <a href="../" class="bg-gray-500 text-white px-6 py-2 rounded shadow hover:bg-gray-600">⬅ Kembali ke Utama</a>
+        <a href="coway-staff.html" class="bg-blue-600 text-white px-6 py-2 rounded shadow hover:bg-blue-700">Buka Dashboard Staff</a>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="max-w-7xl mx-auto bg-white p-4 rounded-lg shadow-sm border border-gray-200 mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <select class="border p-2 rounded w-full bg-gray-50"><option>Semua Niche (Coway)</option></select>
+            <select class="border p-2 rounded w-full bg-gray-50"><option>Semua Kawasan</option></select>
+            <select class="border p-2 rounded w-full bg-gray-50"><option>Semua Brand</option></select>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <input type="text" placeholder="Cari Nama, Niche, Daerah atau Kata Kunci" class="border p-2 rounded w-full bg-gray-50">
+            <select class="border p-2 rounded w-full bg-gray-50"><option>Intent Score (Tinggi ke Rendah)</option></select>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <button class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 font-semibold shadow">Apply Filters</button>
+            <button class="bg-gray-200 text-gray-800 px-4 py-2 rounded hover:bg-gray-300 shadow">Reset</button>
+            <button class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 font-semibold shadow">Run Scout Agent</button>
+            <button class="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600 font-semibold shadow">🎯 Set Targets</button>
+            <button class="bg-green-700 text-white px-4 py-2 rounded hover:bg-green-800 font-semibold shadow">🌾 Mode Farming</button>
+            <button class="bg-yellow-600 text-white px-4 py-2 rounded hover:bg-yellow-700 font-semibold shadow">⚔️ Content War</button>
+            <button class="bg-cyan-500 text-white px-4 py-2 rounded hover:bg-cyan-600 font-semibold shadow">📖 Panduan Dashboard</button>
+        </div>
+    </div>
+
+    <!-- Hunter Control Panel (Kotak Kuning) -->
+    <div class="max-w-7xl mx-auto mb-6">
+        <div class="bg-yellow-50 border-2 border-yellow-400 rounded-lg p-5 mb-4 shadow-sm">
+            <div class="flex items-center gap-2 mb-4 text-yellow-800 font-bold text-lg">
+                <span>🎯 Hunter Control Panel (Coway)</span>
+            </div>
+            
+            <div class="flex items-center gap-3 mb-3">
+                <span id="hunter-status" class="bg-gray-800 text-white px-4 py-1.5 rounded text-sm font-bold tracking-wider">Hunter: STOPPED</span>
+                
+                <button onclick="startHunter()" class="bg-green-500 text-white px-5 py-2 rounded hover:bg-green-600 flex items-center gap-2 font-bold shadow transition">
+                    ▶ Start Hunter
+                </button>
+                
+                <button onclick="stopHunter()" class="bg-red-400 text-white px-5 py-2 rounded hover:bg-red-500 flex items-center gap-2 font-bold shadow transition">
+                    ⏹ Stop Hunter
+                </button>
+            </div>
+            <p class="text-sm text-yellow-700">
+                Start Hunter akan jalankan <code class="bg-yellow-200 px-1 rounded">coway_hunter.py</code> melalui server localhost:8001. Pastikan terminal Python sudah nyala.
+            </p>
+        </div>
+    </div>
+
+    <!-- Data Table -->
+    <div class="max-w-7xl mx-auto bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-gray-800 text-white">
+                    <tr class="bg-gray-800 text-white text-sm">
                         <th class="p-3">ID</th>
                         <th class="p-3">Nama</th>
-                        <th class="p-3">Konteks</th>
-                        <th class="p-3">Skor</th>
+                        <th class="p-3">Niche</th>
+                        <th class="p-3">Area</th>
+                        <th class="p-3">Live Dari</th>
+                        <th class="p-3">Konteks / Komen</th>
+                        <th class="p-3">Intent Score</th>
+                        <th class="p-3">Interest Level</th>
+                        <th class="p-3">Tarikh/Masa</th>
                         <th class="p-3">Profil</th>
-                        <th class="p-3">Status DM</th>
+                        <th class="p-3">Tindakan</th>
                     </tr>
                 </thead>
-                <tbody id="table-body-admin">
-                    <!-- Data Admin akan masuk sini -->
+                <tbody id="table-body-admin" class="text-sm">
+                    <!-- Data dari Supabase akan masuk sini -->
                 </tbody>
             </table>
         </div>
     </div>
 
     <script>
+        // Setup Supabase
         const SUPABASE_URL = 'https://ypcccthqbnkurkslsvdi.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_psEsjDPRCqYEencypzNW9g_NgRW7ZPj';
-        
-        // Kita namakan variable ini 'supabaseClient' supaya tak clash dengan library CDN
         const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+        // 1. Fungsi Tarik Data
         async function fetchLeads() {
             let { data: leads, error } = await supabaseClient
                 .from('coway_leads')
                 .select('*')
                 .order('id', { ascending: false });
             
-            if (error) { 
-                console.error('Error:', error); 
-                return; 
-            }
+            if (error) { console.error('Error:', error); return; }
             
+            document.getElementById('total-leads').innerText = `Total Leads: ${leads.length}`;
             const tableBody = document.getElementById('table-body-admin');
             tableBody.innerHTML = '';
             
             if (leads.length === 0) {
-                tableBody.innerHTML = '<tr><td colspan="6" class="text-center p-3">Tiada data dijumpai.</td></tr>';
+                tableBody.innerHTML = '<tr><td colspan="11" class="text-center p-4 text-gray-500">Tiada data dijumpai. Sila jalankan Hunter.</td></tr>';
                 return;
             }
 
             leads.forEach(lead => {
+                // Logik warna untuk Taraf / Interest Level
+                let tarafColor = lead.taraf === 'Super Hot' ? 'text-red-500 font-bold' : (lead.taraf === 'Hot' ? 'text-orange-500 font-bold' : 'text-gray-600');
+
+                let btnDM = lead.status_dm 
+                    ? `<button class="bg-gray-400 text-white px-3 py-1 rounded text-xs cursor-not-allowed" disabled>Dah DM</button>`
+                    : `<button onclick="tandaDM(${lead.id})" class="bg-yellow-500 text-black font-bold px-3 py-1 rounded text-xs hover:bg-yellow-600 transition shadow">Tanda Dah DM</button>`;
+
                 tableBody.innerHTML += `
-                    <tr class="border-b hover:bg-gray-50">
+                    <tr class="border-b hover:bg-gray-50 transition">
                         <td class="p-3">${lead.id}</td>
                         <td class="p-3 font-semibold">${lead.nama}</td>
-                        <td class="p-3 text-sm">${lead.konteks || '-'}</td>
+                        <td class="p-3">${lead.niche || '-'}</td>
+                        <td class="p-3">${lead.kawasan || '-'}</td>
+                        <td class="p-3">${lead.live_dari || '-'}</td>
+                        <td class="p-3 max-w-xs truncate" title="${lead.konteks}">${lead.konteks || '-'}</td>
                         <td class="p-3 font-bold">${lead.skor_niat || '-'}</td>
-                        <td class="p-3"><a href="${lead.profil_link || '#'}" target="_blank" class="bg-gray-800 text-white text-sm px-3 py-1 rounded">Buka</a></td>
-                        <td class="p-3">${lead.status_dm ? '✅ Dah DM' : '❌ Belum'}</td>
+                        <td class="p-3 ${tarafColor}">${lead.taraf || '-'}</td>
+                        <td class="p-3 text-xs">${lead.tarikh || '-'}</td>
+                        <td class="p-3"><a href="${lead.profil_link || '#'}" target="_blank" class="bg-gray-800 text-white text-xs px-3 py-1.5 rounded inline-block text-center hover:bg-gray-700">Buka<br>Profil</a></td>
+                        <td class="p-3">${btnDM}</td>
                     </tr>
                 `;
             });
         }
-        
+
+        // 2. Fungsi Start Hunter (Panggil localhost:8001)
+        async function startHunter() {
+            try {
+                document.getElementById('hunter-status').innerText = "Hunter: STARTING...";
+                document.getElementById('hunter-status').className = "bg-yellow-500 text-white px-4 py-1.5 rounded text-sm font-bold tracking-wider";
+                
+                // Hantar arahan ke Python Server
+                const response = await fetch('http://localhost:8001/start-coway', { method: 'POST' });
+                const data = await response.json();
+                
+                document.getElementById('hunter-status').innerText = "Hunter: RUNNING";
+                document.getElementById('hunter-status').className = "bg-green-600 text-white px-4 py-1.5 rounded text-sm font-bold tracking-wider";
+                
+                // Refresh table secara automatik setiap 5 saat
+                setInterval(fetchLeads, 5000); 
+                
+            } catch (error) {
+                alert("Gagal start Hunter. Pastikan terminal Python (localhost:8001) sedang berjalan!");
+                document.getElementById('hunter-status').innerText = "Hunter: STOPPED";
+                document.getElementById('hunter-status').className = "bg-gray-800 text-white px-4 py-1.5 rounded text-sm font-bold tracking-wider";
+            }
+        }
+
+        // 3. Fungsi Stop Hunter
+        async function stopHunter() {
+            try {
+                const response = await fetch('http://localhost:8001/stop', { method: 'POST' });
+                document.getElementById('hunter-status').innerText = "Hunter: STOPPED";
+                document.getElementById('hunter-status').className = "bg-gray-800 text-white px-4 py-1.5 rounded text-sm font-bold tracking-wider";
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        // 4. Fungsi Tanda Dah DM
+        async function tandaDM(id) {
+            if(!confirm('Sahkan leads ni dah di-DM?')) return;
+            const { error } = await supabaseClient.from('coway_leads').update({ status_dm: true }).eq('id', id);
+            if (error) { alert('Gagal update.'); console.error(error); } else { fetchLeads(); }
+        }
+
+        // Panggil fungsi masa page load
         fetchLeads();
     </script>
 </body>
