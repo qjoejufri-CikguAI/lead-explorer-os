@@ -118,8 +118,10 @@ async def queue_worker():
                     if key not in merged_leads:
                         merged_leads[key] = lead.copy()
 
-            save_to_sqlite(list(merged_leads.values()))
-            for lead in merged_leads.values():
+            # Tapis: Hanya simpan Hot / Super Hot sahaja
+            allowed_leads = {k: v for k, v in merged_leads.items() if 'hot' in str(v.get('interest_level', '')).lower()}
+            save_to_sqlite(list(allowed_leads.values()))
+            for lead in allowed_leads.values():
                 print(f"[{lead['interest_level']}] SQLite: {lead['name']} (score={lead['intent_score']})")
 
         except Exception as e:
@@ -129,7 +131,7 @@ async def queue_worker():
                 data_queue.task_done()
 
 
-async def poll_new_targets():
+async def poll_new_targets(monitor_tasks):
     """Background task: semak Supabase setiap 90 saat untuk target baru.
     Cipta monitor_live untuk username baru tanpa duplicate."""
     loop = asyncio.get_running_loop()
@@ -143,8 +145,11 @@ async def poll_new_targets():
                 if username not in active_monitors:
                     active_monitors.add(username)
                     task = asyncio.create_task(monitor_live(username, brand))
-                    # Sahkan aktif kembali set bila task tamat
-                    task.add_done_callback(lambda tsk, u=username: active_monitors.discard(u))
+                    monitor_tasks.add(task)
+                    def _cleanup(tsk, u=username, mt=monitor_tasks):
+                        active_monitors.discard(u)
+                        mt.discard(tsk)
+                    task.add_done_callback(_cleanup)
                     print(f"[INFO] Target baru dipantau: @{username} (brand: {brand or '-'})")
         except asyncio.CancelledError:
             break
@@ -335,17 +340,19 @@ async def main(targets_file: str):
     # Start queue worker
     worker_task = asyncio.create_task(queue_worker())
 
-    # Start background poll task (cek target baru setiap 90 saat)
-    poll_task = asyncio.create_task(poll_new_targets())
+    # Cipta senarai monitor tasks (guna set untuk O(1) add/discard)
+    monitor_tasks = set()
+
+    # Start background poll task (hantar monitor_tasks by reference)
+    poll_task = asyncio.create_task(poll_new_targets(monitor_tasks))
 
     # Start auto-sync task (sync SQLite ke Supabase setiap 5 minit)
     autosync_task = asyncio.create_task(auto_sync_task())
 
     # Cipta monitor tasks untuk semua target awal (semaphore hadkan concurrency kepada 3)
-    monitor_tasks = []
     for u in sorted(active_monitors):
         task = asyncio.create_task(monitor_live(u, target_brands.get(u, "")))
-        monitor_tasks.append(task)
+        monitor_tasks.add(task)
 
     try:
         # Tunggu poll task (berjalan selamanya). Monitor tasks berjalan secara independent.
@@ -360,10 +367,10 @@ async def main(targets_file: str):
 
         # Batalkan semua monitor tasks dan tunggu mereka selesai (untuk flush queue)
         print("[INFO] Menghentikan semua monitor tasks...")
-        for task in monitor_tasks:
+        for task in list(monitor_tasks):
             task.cancel()
         if monitor_tasks:
-            await asyncio.gather(*monitor_tasks, return_exceptions=True)
+            await asyncio.gather(*list(monitor_tasks), return_exceptions=True)
 
         # Batalkan worker task (jangan tunggu data_queue.join() yang boleh hang)
         print("[INFO] Menghentikan worker...")
