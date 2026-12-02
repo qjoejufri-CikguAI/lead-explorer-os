@@ -152,6 +152,25 @@ async def poll_new_targets():
             print(f"[WARN] Ralat poll target baru: {e}")
 
 
+def auto_sync_once():
+    """Jalankan sync SQLite -> Supabase sekali. Sync function (blok)."""
+    sync_sqlite_to_supabase()
+
+
+async def auto_sync_task():
+    """Background task: auto sync SQLite leads.db ke Supabase setiap 5 minit."""
+    loop = asyncio.get_running_loop()
+    while True:
+        await asyncio.sleep(300)  # 5 minit
+        try:
+            await loop.run_in_executor(None, auto_sync_once)
+            print(f"[AUTO-SYNC] Berjaya sync SQLite ke Supabase ({datetime.now().isoformat()}).")
+        except asyncio.CancelledError:
+            break
+        except Exception as e:
+            print(f"[WARN] Auto-sync Supabase gagal ({datetime.now().isoformat()}): {e}")
+
+
 async def monitor_live(username: str, brand: str = ""):
     """Pantau satu TikTok Live hingga tamat, kemudian lepaskan semaphore."""
     async with semaphore:
@@ -319,6 +338,9 @@ async def main(targets_file: str):
     # Start background poll task (cek target baru setiap 90 saat)
     poll_task = asyncio.create_task(poll_new_targets())
 
+    # Start auto-sync task (sync SQLite ke Supabase setiap 5 minit)
+    autosync_task = asyncio.create_task(auto_sync_task())
+
     # Cipta monitor tasks untuk semua target awal (semaphore hadkan concurrency kepada 3)
     monitor_tasks = []
     for u in sorted(active_monitors):
@@ -348,6 +370,14 @@ async def main(targets_file: str):
         worker_task.cancel()
         try:
             await worker_task
+        except asyncio.CancelledError:
+            pass
+
+        # Batalkan auto-sync task
+        print("[INFO] Menghentikan auto-sync task...")
+        autosync_task.cancel()
+        try:
+            await autosync_task
         except asyncio.CancelledError:
             pass
 
