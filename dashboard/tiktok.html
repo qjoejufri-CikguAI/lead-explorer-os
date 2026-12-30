@@ -430,7 +430,16 @@ function openDM(btn) {
 
   async function fetchLeads() {
     statusDiv.textContent = 'Memuatkan prospek dari Supabase...';
-    const { data, error } = await supabaseClient.from('leads').select('*').ilike('platform', '%tiktok%').order('id', { ascending: true });
+    let all = [];
+    const PAGE = 1000;
+    for (let from = 0; ; from += PAGE) {
+      const res = await supabaseClient.from('leads').select('*').ilike('platform', '%tiktok%').order('created_at', { ascending: false, nullsFirst: false }).order('id', { ascending: false }).range(from, from + PAGE - 1);
+      if (res.error) { statusDiv.textContent = 'Ralat memuatkan prospek: ' + res.error.message; return; }
+      all.push(...(res.data || []));
+      if ((res.data || []).length < PAGE) break;
+    }
+    const data = all;
+    const error = null;
     if (error) {
       statusDiv.textContent = 'Ralat memuatkan prospek: ' + error.message;
       return;
