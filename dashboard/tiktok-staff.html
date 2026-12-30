@@ -21,6 +21,15 @@
             .btn-dm { font-size: 0.85rem; padding: 10px 8px; }
         }
     </style>
+<style>
+/* ===== Top horizontal scrollbar (sync dgn jadual) ===== */
+.table-container { position: relative; }
+.top-scroll { overflow-x: auto; overflow-y: hidden; margin-bottom: 6px; }
+.top-scroll-inner { height: 1px; }
+.top-scroll::-webkit-scrollbar { height: 14px; }
+.top-scroll::-webkit-scrollbar-thumb { background: #8a8f98; border-radius: 7px; }
+.top-scroll::-webkit-scrollbar-track { background: #e9ecef; border-radius: 7px; }
+</style>
 </head>
 <body>
 <div class="container">
@@ -178,6 +187,54 @@
   }
 
   window.markAsDM = markAsDM;
+  /* ===== Top horizontal scrollbar (sync dgn jadual) ===== */
+  (function () {
+    function build() {
+      document.querySelectorAll('.table-container').forEach(function (container) {
+        var tbl = container.querySelector('.table-responsive');
+        if (!tbl || container.querySelector('.top-scroll')) return;
+
+        var top = document.createElement('div');
+        top.className = 'top-scroll';
+        var inner = document.createElement('div');
+        inner.className = 'top-scroll-inner';
+        top.appendChild(inner);
+        container.insertBefore(top, container.firstChild);
+
+        function syncWidth() {
+          inner.style.width = Math.max(tbl.scrollWidth, 1) + 'px';
+        }
+        syncWidth();
+
+        top.addEventListener('scroll', function () {
+          if (Math.abs(tbl.scrollLeft - top.scrollLeft) > 1) tbl.scrollLeft = top.scrollLeft;
+        });
+        tbl.addEventListener('scroll', function () {
+          if (Math.abs(top.scrollLeft - tbl.scrollLeft) > 1) top.scrollLeft = tbl.scrollLeft;
+        });
+
+        window.addEventListener('resize', syncWidth);
+
+        if (window.ResizeObserver) {
+          try { new ResizeObserver(syncWidth).observe(tbl); } catch (e) {}
+        }
+        var table = tbl.querySelector('table');
+        if (table && window.MutationObserver) {
+          new MutationObserver(syncWidth).observe(table, { childList: true, subtree: true });
+        }
+        setTimeout(syncWidth, 300);
+        setTimeout(syncWidth, 1200);
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', build);
+    } else {
+      build();
+    }
+    setTimeout(build, 800);
+    window.__resyncTopScroll = build;
+  })();
 
   function downloadCSV() {
     const rows = [];
